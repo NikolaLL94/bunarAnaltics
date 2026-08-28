@@ -28,29 +28,6 @@
             </div>
         </div>
 
-        <div class="header-actions">
-
-            <a href="{{ route('bunari.edit', $bunar) }}"
-               class="btn btn-light border">
-                <i class="bi bi-pencil me-1"></i>
-                Izmeni
-            </a>
-
-            <form action="{{ route('bunari.destroy', $bunar) }}"
-                  method="POST"
-                  onsubmit="return confirm('Obrisati bunar i sve povezane podatke?');">
-
-                @csrf
-                @method('DELETE')
-
-                <button type="submit" class="btn btn-outline-danger">
-                    <i class="bi bi-trash me-1"></i>
-                    Obriši
-                </button>
-
-            </form>
-
-        </div>
     </div>
 
 
