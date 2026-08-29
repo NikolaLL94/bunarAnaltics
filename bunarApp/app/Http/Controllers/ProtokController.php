@@ -22,7 +22,7 @@ class ProtokController extends Controller
             'broj_sati' => ['required', 'integer', 'min:0', 'max:744'],
         ]);
 
-        $bunar->protoci()->create($data);
+        $bunar->potrosnje()->create($data);
 
         return redirect()->route('bunari.show', $bunar)->with('success', 'Protok je uspešno dodat.');
     }

@@ -74,7 +74,7 @@
                     </div>
 
                     <div class="stat-value">
-                        {{ $bunar->protoci->total() }}
+                        {{ $potrosnje->total() }}
                     </div>
 
                     <div class="stat-description">
@@ -119,7 +119,7 @@
 
 
         {{-- FREKVENCIJE --}}
-        <div class="col-xl-6">
+        <div class="col-xl-5">
 
             <div class="data-card">
 
@@ -280,255 +280,231 @@
         </div>
 
 
+{{-- Potrošnja --}}
+<div class="col-xl-7">
 
-        {{-- PROTOK --}}
-        <div class="col-xl-6">
+    <div class="data-card">
 
-            <div class="data-card">
+        <div class="data-card-header">
 
-                <div class="data-card-header">
+            <div class="section-title">
 
-                    <div class="section-title">
-
-                        <div class="section-icon flow">
-                            <i class="bi bi-water"></i>
-                        </div>
-
-                        <div>
-                            <h5>Protok</h5>
-
-                            <p>
-                                Mesečni podaci o protoku
-                            </p>
-                        </div>
-
-                    </div>
-
-
-                    <a href="{{ route('protok.create', $bunar) }}"
-                       class="btn btn-primary btn-add">
-
-                        <i class="bi bi-plus-lg"></i>
-                        <span>Dodaj</span>
-
-                    </a>
-
+                <div class="section-icon flow">
+                    <i class="bi bi-water"></i>
                 </div>
 
-
-                <div class="table-responsive">
-
-                    <table class="modern-table">
-
-                        <thead>
-                        <tr>
-                            <th>Godina</th>
-                            <th>Mesec</th>
-                            <th>Dana</th>
-                            <th>Sati</th>
-                            <th class="text-end">Akcije</th>
-                        </tr>
-                        </thead>
-
-
-                        <tbody>
-
-                        @forelse($bunar->protoci as $p)
-
-                            <tr>
-
-                                <td>
-                                    <span class="year-value">
-                                        {{ $p->godina }}
-                                    </span>
-                                </td>
-
-
-                                <td>
-                                    <span class="month-value">
-                                        {{ \App\Models\Protok::naziviMeseci()[$p->mesec] }}
-                                    </span>
-                                </td>
-
-
-                                <td>
-                                    {{ $p->broj_dana }}
-                                </td>
-
-
-                                <td>
-                                    {{ $p->broj_sati }}
-                                </td>
-
-
-                                <td class="text-end">
-
-                                    <div class="row-actions">
-
-                                        <a href="{{ route('protok.edit', [$bunar, $p]) }}"
-                                           class="action-btn edit"
-                                           title="Izmeni">
-
-                                            <i class="bi bi-pencil"></i>
-
-                                        </a>
-
-
-                                        <form action="{{ route('protok.destroy', [$bunar, $p]) }}"
-                                              method="POST"
-                                              onsubmit="return confirm('Obrisati ovaj zapis protoka?');">
-
-                                            @csrf
-                                            @method('DELETE')
-
-                                            <button type="submit"
-                                                    class="action-btn delete"
-                                                    title="Obriši">
-
-                                                <i class="bi bi-trash"></i>
-
-                                            </button>
-
-                                        </form>
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-                        @empty
-
-                            <tr>
-
-                                <td colspan="5">
-
-                                    <div class="empty-state">
-
-                                        <div class="empty-icon">
-                                            <i class="bi bi-water"></i>
-                                        </div>
-
-                                        <strong>Nema podataka o protoku</strong>
-
-                                        <span>
-                                            Dodajte prvi mesečni zapis.
-                                        </span>
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-                        @endforelse
-
-                        </tbody>
-
-                    </table>
-
+                <div>
+                    <h5>Potrošnja</h5>
+                    <p>
+                        Mesečni podaci o potrošnji
+                    </p>
                 </div>
-
-
-                {{-- Pagination --}}
-                @if($bunar->protoci->hasPages())
-
-                    <div class="pagination-wrapper">
-
-                        <div class="pagination-info">
-                            Prikazano
-                            <strong>{{ $bunar->protoci->firstItem() }}</strong>
-                            –
-                            <strong>{{ $bunar->protoci->lastItem() }}</strong>
-                            od
-                            <strong>{{ $bunar->protoci->total() }}</strong>
-                        </div>
-
-
-                        <nav aria-label="Paginacija protoka">
-
-                            <ul class="pagination pagination-sm mb-0">
-
-                                {{-- Previous --}}
-                                @if ($bunar->protoci->onFirstPage())
-
-                                    <li class="page-item disabled">
-                                        <span class="page-link">
-                                            <i class="bi bi-chevron-left"></i>
-                                        </span>
-                                    </li>
-
-                                @else
-
-                                    <li class="page-item">
-                                        <a class="page-link"
-                                           href="{{ $bunar->protoci->previousPageUrl() }}">
-                                            <i class="bi bi-chevron-left"></i>
-                                        </a>
-                                    </li>
-
-                                @endif
-
-
-                                {{-- Pages --}}
-                                @foreach ($bunar->protoci->getUrlRange(
-                                    max(1, $bunar->protoci->currentPage() - 2),
-                                    min($bunar->protoci->lastPage(), $bunar->protoci->currentPage() + 2)
-                                ) as $page => $url)
-
-                                    @if ($page == $bunar->protoci->currentPage())
-
-                                        <li class="page-item active">
-                                            <span class="page-link">
-                                                {{ $page }}
-                                            </span>
-                                        </li>
-
-                                    @else
-
-                                        <li class="page-item">
-                                            <a class="page-link"
-                                               href="{{ $url }}">
-                                                {{ $page }}
-                                            </a>
-                                        </li>
-
-                                    @endif
-
-                                @endforeach
-
-
-                                {{-- Next --}}
-                                @if ($bunar->protoci->hasMorePages())
-
-                                    <li class="page-item">
-                                        <a class="page-link"
-                                           href="{{ $bunar->protoci->nextPageUrl() }}">
-                                            <i class="bi bi-chevron-right"></i>
-                                        </a>
-                                    </li>
-
-                                @else
-
-                                    <li class="page-item disabled">
-                                        <span class="page-link">
-                                            <i class="bi bi-chevron-right"></i>
-                                        </span>
-                                    </li>
-
-                                @endif
-
-                            </ul>
-
-                        </nav>
-
-                    </div>
-
-                @endif
 
             </div>
 
+            <a href="{{ route('potrosnja.create', $bunar) }}"
+               class="btn btn-primary btn-add">
+
+                <i class="bi bi-plus-lg"></i>
+
+                <span>Dodaj</span>
+
+            </a>
+
         </div>
+
+
+        <div class="table-responsive">
+
+            <table class="modern-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Godina</th>
+                        <th>Mesec</th>
+                        <th>Voda</th>
+                        <th>Kanalizacija</th>
+                        <th>Cena</th>
+                        <th class="text-end">Akcije</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                @forelse($potrosnje as $p)
+
+                    <tr>
+
+                        <td>
+                            <span class="year-value">
+                                {{ $p->godina }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="month-value">
+                                {{ \App\Models\Potrosnja::naziviMeseci()[$p->mesec] }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <strong>
+                                {{ number_format($p->utrosak_vode, 2, ',', '.') }}
+                            </strong>
+                            <span class="text-muted small">
+                                m³
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ number_format($p->utrosak_kanalizacije, 2, ',', '.') }}
+                            <span class="text-muted small">
+                                m³
+                            </span>
+                        </td>
+
+                        <td>
+                            <strong>
+                                {{ number_format($p->cena, 2, ',', '.') }}
+                            </strong>
+                            <span class="text-muted small">
+                                RSD
+                            </span>
+                        </td>
+
+                        <td class="text-end">
+
+                            <div class="row-actions">
+
+                                <a href="{{ route('potrosnja.edit', [$bunar, $p]) }}"
+                                   class="action-btn edit"
+                                   title="Izmeni">
+
+                                    <i class="bi bi-pencil"></i>
+
+                                </a>
+
+                                <form action="{{ route('potrosnja.destroy', [$bunar, $p]) }}"
+                                      method="POST"
+                                      onsubmit="return confirm('Obrisati ovaj zapis potrošnje?');">
+
+                                    @csrf
+                                    @method('DELETE')
+
+                                    <button type="submit"
+                                            class="action-btn delete"
+                                            title="Obriši">
+
+                                        <i class="bi bi-trash"></i>
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                @empty
+
+                    <tr>
+
+                        <td colspan="6">
+
+                            <div class="empty-state">
+
+                                <div class="empty-icon">
+                                    <i class="bi bi-water"></i>
+                                </div>
+
+                                <strong>
+                                    Nema podataka o potrošnji
+                                </strong>
+
+                                <span>
+                                    Dodajte prvi mesečni zapis.
+                                </span>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                @endforelse
+
+                </tbody>
+
+            </table>
+            @if($potrosnje->hasPages())
+                <div class="pagination-wrapper">
+
+                    <div class="pagination-info">
+                        {{ $potrosnje->firstItem() }}–{{ $potrosnje->lastItem() }}
+                        od {{ $potrosnje->total() }} zapisa
+                    </div>
+
+                    <div class="custom-pagination">
+
+                        {{-- Prethodna --}}
+                        @if($potrosnje->onFirstPage())
+                            <span class="pagination-btn disabled">
+                                <i class="bi bi-chevron-left"></i>
+                            </span>
+                        @else
+                            <a href="{{ $potrosnje->previousPageUrl() }}"
+                               class="pagination-btn">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        @endif
+
+
+                        {{-- Brojevi stranica --}}
+                        @foreach($potrosnje->getUrlRange(1, $potrosnje->lastPage()) as $page => $url)
+
+                            @if($page == $potrosnje->currentPage())
+
+                                <span class="pagination-btn active">
+                                    {{ $page }}
+                                </span>
+
+                            @else
+
+                                <a href="{{ $url }}"
+                                   class="pagination-btn">
+                                    {{ $page }}
+                                </a>
+
+                            @endif
+
+                        @endforeach
+
+
+                        {{-- Sledeća --}}
+                        @if($potrosnje->hasMorePages())
+                            <a href="{{ $potrosnje->nextPageUrl() }}"
+                               class="pagination-btn">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        @else
+                            <span class="pagination-btn disabled">
+                                <i class="bi bi-chevron-right"></i>
+                            </span>
+                        @endif
+
+                    </div>
+
+                </div>
+            @endif
+        </div>
+
+    </div>
+
+</div>
 
     </div>
 
@@ -927,12 +903,12 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 16px;
+
             padding: 14px 18px;
+
             border-top: 1px solid #f0f0f0;
             background: #fff;
         }
-
 
         .pagination-info {
             color: #9ca3af;
@@ -940,35 +916,16 @@
             white-space: nowrap;
         }
 
-
-        .pagination-info strong {
-            color: #4b5563;
-            font-weight: 600;
-        }
-
-
-        .pagination {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-
-        .pagination .page-item {
-            margin: 0;
-        }
-
-
-        .pagination .page-link {
+        .pagination-btn {
             width: 32px;
             height: 32px;
-            padding: 0;
-            display: flex;
+
+            display: inline-flex;
             align-items: center;
             justify-content: center;
 
-            border-radius: 8px !important;
             border: 1px solid #e5e7eb;
+            border-radius: 8px;
 
             background: #fff;
             color: #6b7280;
@@ -976,84 +933,50 @@
             font-size: 12px;
             font-weight: 600;
 
-            box-shadow: none;
+            text-decoration: none;
+
+            transition: all .15s ease;
         }
 
-
-        .pagination .page-link:hover {
+        .pagination-btn:hover {
             background: #f9fafb;
-            color: #111827;
             border-color: #d1d5db;
+            color: #111827;
         }
 
-
-        .pagination .page-item.active .page-link {
+        .pagination-btn.active {
             background: #2563eb;
             border-color: #2563eb;
             color: #fff;
         }
 
-
-        .pagination .page-item.disabled .page-link {
-            background: #f9fafb;
-            color: #d1d5db;
+        .pagination-btn.disabled {
+            background: #fafafa;
             border-color: #f0f0f0;
+            color: #d1d5db;
+            cursor: default;
         }
 
+        .custom-pagination {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
 
         @media (max-width: 768px) {
-
-            .bunar-header {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-
-            .header-actions {
-                width: 100%;
-            }
-
-
-            .header-actions .btn {
-                flex: 1;
-            }
-
-
-            .bunar-title {
-                font-size: 23px;
-            }
-
-
-            .data-card-header {
-                padding: 16px;
-            }
-
-
-            .modern-table thead th,
-            .modern-table tbody td {
-                padding-left: 12px;
-                padding-right: 12px;
-            }
-
-
             .pagination-wrapper {
                 flex-direction: column;
-                align-items: center;
                 gap: 10px;
             }
-
 
             .pagination-info {
                 order: 2;
             }
 
-
-            .pagination {
+            .custom-pagination {
                 order: 1;
             }
-
         }
-
     </style>
 
 @endsection

@@ -21,9 +21,9 @@ class Bunar extends Model
         return $this->hasMany(BunarFrekvencija::class, 'bunar_id');
     }
 
-    public function protoci(): HasMany
+    public function potrosnje(): HasMany
     {
-        return $this->hasMany(Protok::class, 'bunar_id');
+        return $this->hasMany(Potrosnja::class, 'bunar_id');
     }
 
     /**

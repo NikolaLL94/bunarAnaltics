@@ -13,18 +13,32 @@ class MetricsController extends Controller
         $bunari = Bunar::orderBy('lokacija')->get();
 
         $bunarId = $request->input('bunar_id');
-        $od = $request->input('od', now()->startOfMonth()->format('Y-m-d'));
-        $do = $request->input('do', now()->format('Y-m-d'));
-        $cenaGradskeVode = (float) $request->input('cena_vode', 200);
+
+        $od = $request->input(
+            'od',
+            now()->startOfYear()->format('Y-m-d')
+        );
+
+        $do = $request->input(
+            'do',
+            now()->endOfYear()->format('Y-m-d')
+        );
+
+        $cenaGradskeVode = (float) $request->input(
+            'cena_vode',
+            200
+        );
 
         $rezultat = null;
 
-        if ($bunarId && $od && $do) {
+        if ($bunarId) {
+
             $bunar = Bunar::with([
                 'frekvencije' => function ($query) {
                     $query->orderBy('start_date');
                 },
-                'protoci' => function ($query) {
+
+                'potrosnje' => function ($query) {
                     $query->orderBy('godina')
                         ->orderBy('mesec');
                 },
@@ -33,136 +47,70 @@ class MetricsController extends Controller
             $datumOd = Carbon::parse($od)->startOfDay();
             $datumDo = Carbon::parse($do)->endOfDay();
 
+            /*
+             |--------------------------------------------------------------------------
+             | VALIDACIJA DATUMA
+             |--------------------------------------------------------------------------
+             */
+
             if ($datumDo->lt($datumOd)) {
                 return back()
                     ->withInput()
                     ->withErrors([
-                        'do' => 'Datum "Do" mora biti nakon datuma "Od".'
+                        'do' => 'Datum "Do" mora biti nakon datuma "Od".',
                     ]);
             }
 
-            /*
-             * Mesečni protoci koji ulaze u izabrani period.
-             */
-            $protoci = $bunar->protoci->filter(function ($protok) use ($datumOd, $datumDo) {
-                $mesecOd = Carbon::create(
-                    $protok->godina,
-                    $protok->mesec,
-                    1
-                )->startOfMonth();
-
-                $mesecDo = $mesecOd->copy()->endOfMonth();
-
-                return $mesecDo->gte($datumOd) &&
-                       $mesecOd->lte($datumDo);
-            });
 
             /*
-             * Ukupan broj sati rada iz protoka.
+             |--------------------------------------------------------------------------
+             | ISTORIJSKA POTROŠNJA GRADSKOG VODOVODA
+             |--------------------------------------------------------------------------
+             |
+             | Podaci iz potrosnje predstavljaju potrošnju pre korišćenja bunara.
+             |
              */
-            $ukupnoSati = 0;
+
+            $istorijskePotrosnje = $bunar->potrosnje;
+
+            $brojIstorijskihMeseci = $istorijskePotrosnje->count();
+
+            $ukupnaIstorijskaPotrosnja = (float) $istorijskePotrosnje->sum(
+                'utrosak_vode'
+            );
+
+            $prosecnaMsecnaPotrosnja = $brojIstorijskihMeseci > 0
+                ? $ukupnaIstorijskaPotrosnja / $brojIstorijskihMeseci
+                : 0;
+
 
             /*
-             * Ukupna količina vode.
-             *
-             * Pretpostavka:
-             * broj_dana * broj_sati predstavlja period rada,
-             * dok se stvarna količina računa preko aktivne frekvencije.
+             |--------------------------------------------------------------------------
+             | MESEČNI PREGLED
+             |--------------------------------------------------------------------------
              */
-            $ukupnoLitara = 0;
 
-            $detaljiFrekvencije = [];
-
-            foreach ($bunar->frekvencije as $frekvencija) {
-
-                $frekvencijaOd = Carbon::parse($frekvencija->start_date)->startOfDay();
-
-                $frekvencijaDo = $frekvencija->end_date
-                    ? Carbon::parse($frekvencija->end_date)->endOfDay()
-                    : $datumDo;
-
-                /*
-                 * Presek frekvencije sa izabranim periodom.
-                 */
-                $periodOd = $frekvencijaOd->greaterThan($datumOd)
-                    ? $frekvencijaOd
-                    : $datumOd;
-
-                $periodDo = $frekvencijaDo->lessThan($datumDo)
-                    ? $frekvencijaDo
-                    : $datumDo;
-
-                if ($periodOd->gt($periodDo)) {
-                    continue;
-                }
-
-                /*
-                 * Broj dana u preseku.
-                 */
-                $brojDana = $periodOd->copy()
-                    ->startOfDay()
-                    ->diffInDays(
-                        $periodDo->copy()->startOfDay()
-                    ) + 1;
-
-                /*
-                 * Protok je L/s.
-                 *
-                 * L/s × 3600 = L/h
-                 * L/h / 1000 = m³/h
-                 */
-                $m3PoSatu = ((float) $frekvencija->frekvencija * 3600) / 1000;
-
-                $sati = $brojDana * 24;
-
-                $kolicinaM3 = $m3PoSatu * $sati;
-
-                $ukupnoSati += $sati;
-                $ukupnoLitara += $kolicinaM3 * 1000;
-
-                $detaljiFrekvencije[] = [
-                    'od' => $periodOd->format('d.m.Y'),
-                    'do' => $periodDo->format('d.m.Y'),
-                    'frekvencija' => (float) $frekvencija->frekvencija,
-                    'broj_dana' => $brojDana,
-                    'sati' => $sati,
-                    'm3_po_satu' => $m3PoSatu,
-                    'kolicina_m3' => $kolicinaM3,
-                ];
-            }
-
-            $ukupnoM3 = $ukupnoLitara / 1000;
-
-            /*
-             * Trošak gradske vode.
-             */
-            $trosakGradskeVode = $ukupnoM3 * $cenaGradskeVode;
-
-            /*
-             * Za sada je trošak bunara 0 RSD.
-             *
-             * Kasnije ovde možemo dodati:
-             * - struju pumpe
-             * - cenu kWh
-             * - održavanje
-             * - amortizaciju
-             */
-            $trosakBunara = 0;
-
-            $usteda = $trosakGradskeVode - $trosakBunara;
-
-            /*
-             * Mesečni pregled.
-             */
             $mesecniPregled = [];
+
+            $ukupnoM3Bunar = 0;
+            $ukupnoM3GradskaVoda = 0;
+            $ukupnoPokrivenoBunarom = 0;
+            $ukupnaUsteda = 0;
+
 
             $trenutniMesec = $datumOd->copy()->startOfMonth();
             $poslednjiMesec = $datumDo->copy()->startOfMonth();
+
 
             while ($trenutniMesec->lte($poslednjiMesec)) {
 
                 $mesecOd = $trenutniMesec->copy()->startOfMonth();
                 $mesecDo = $trenutniMesec->copy()->endOfMonth();
+
+
+                /*
+                 * Presek konkretnog meseca sa izabranim periodom.
+                 */
 
                 $periodOd = $mesecOd->greaterThan($datumOd)
                     ? $mesecOd
@@ -172,88 +120,352 @@ class MetricsController extends Controller
                     ? $mesecDo
                     : $datumDo;
 
-                $mesecM3 = 0;
 
-                foreach ($detaljiFrekvencije as $detalj) {
+                /*
+                 * Broj dana koji ulazi u obračun.
+                 */
 
-                    $fOd = Carbon::createFromFormat(
-                        'd.m.Y',
-                        $detalj['od']
+                $brojDana = $periodOd->diffInDays($periodDo) + 1;
+
+
+                /*
+                 |--------------------------------------------------------------------------
+                 | VODA IZ BUNARA
+                 |--------------------------------------------------------------------------
+                 |
+                 | Protok je L/s.
+                 |
+                 | 1 sat = 3600 sekundi
+                 | radi se 7 sati dnevno
+                 |
+                 | L/s × 3600 × 7 × broj_dana / 1000 = m³
+                 |
+                 */
+
+                $bunarM3 = 0;
+
+                $ukupnoSatiRada = $brojDana * 7;
+
+                $aktivneFrekvencije = [];
+
+
+                foreach ($bunar->frekvencije as $frekvencija) {
+
+                    $frekvencijaOd = Carbon::parse(
+                        $frekvencija->start_date
                     )->startOfDay();
 
-                    $fDo = Carbon::createFromFormat(
-                        'd.m.Y',
-                        $detalj['do']
-                    )->endOfDay();
+                    $frekvencijaDo = $frekvencija->end_date
+                        ? Carbon::parse(
+                            $frekvencija->end_date
+                        )->endOfDay()
+                        : $datumDo;
 
-                    $presekOd = $fOd->greaterThan($periodOd)
-                        ? $fOd
+
+                    /*
+                     * Proveravamo da li se frekvencija preklapa
+                     * sa obračunskim periodom ovog meseca.
+                     */
+
+                    $presekOd = $frekvencijaOd->greaterThan($periodOd)
+                        ? $frekvencijaOd
                         : $periodOd;
 
-                    $presekDo = $fDo->lessThan($periodDo)
-                        ? $fDo
+                    $presekDo = $frekvencijaDo->lessThan($periodDo)
+                        ? $frekvencijaDo
                         : $periodDo;
+
 
                     if ($presekOd->gt($presekDo)) {
                         continue;
                     }
 
-                    $dana = $presekOd->diffInDays($presekDo) + 1;
 
-                    $m3PoSatu = $detalj['m3_po_satu'];
+                    /*
+                     * Koliko dana ova frekvencija važi
+                     * tokom ovog meseca?
+                     */
 
-                    $mesecM3 += $dana * 24 * $m3PoSatu;
+                    $danaFrekvencije = $presekOd->diffInDays(
+                        $presekDo
+                    ) + 1;
+
+
+                    $protokLs = (float) $frekvencija->frekvencija;
+
+
+                    /*
+                     * Količina vode:
+                     *
+                     * L/s × 3600 × 7h × broj dana / 1000
+                     */
+
+                    $m3 = (
+                        $protokLs
+                        * 3600
+                        * 7
+                        * $danaFrekvencije
+                    ) / 1000;
+
+
+                    $bunarM3 += $m3;
+
+
+                    $aktivneFrekvencije[] = [
+                        'protok_ls' => $protokLs,
+                        'broj_dana' => $danaFrekvencije,
+                        'm3' => $m3,
+                    ];
                 }
 
+
+                /*
+                 |--------------------------------------------------------------------------
+                 | GRADSKA VODA
+                 |--------------------------------------------------------------------------
+                 |
+                 | Za svaki puni mesec koristimo istorijski prosečni mesečni
+                 | utrošak.
+                 |
+                 */
+
+                $gradskaVodaM3 = $prosecnaMsecnaPotrosnja;
+
+
+                /*
+                 |--------------------------------------------------------------------------
+                 | KOLIKO GRADSKE VODE MOŽE DA ZAMENI BUNAR
+                 |--------------------------------------------------------------------------
+                 */
+
+                $pokrivenoBunarom = min(
+                    $bunarM3,
+                    $gradskaVodaM3
+                );
+
+
+                /*
+                 |--------------------------------------------------------------------------
+                 | TROŠAK GRADSKE VODE
+                 |--------------------------------------------------------------------------
+                 */
+
+                $gradskaVodaTrosak =
+                    $gradskaVodaM3 * $cenaGradskeVode;
+
+
+                /*
+                 |--------------------------------------------------------------------------
+                 | VREDNOST VODE KOJU SMO ZAMENILI BUNAROM
+                 |--------------------------------------------------------------------------
+                 */
+
+                $usteda =
+                    $pokrivenoBunarom * $cenaGradskeVode;
+
+
+                /*
+                 |--------------------------------------------------------------------------
+                 | PROCENAT POKRIVENOSTI
+                 |--------------------------------------------------------------------------
+                 */
+
+                $procenatPokrivenosti = $gradskaVodaM3 > 0
+                    ? (
+                        $pokrivenoBunarom
+                        / $gradskaVodaM3
+                    ) * 100
+                    : 0;
+
+
+                /*
+                 |--------------------------------------------------------------------------
+                 | AKUMULACIJA
+                 |--------------------------------------------------------------------------
+                 */
+
+                $ukupnoM3Bunar += $bunarM3;
+
+                $ukupnoM3GradskaVoda += $gradskaVodaM3;
+
+                $ukupnoPokrivenoBunarom += $pokrivenoBunarom;
+
+                $ukupnaUsteda += $usteda;
+
+
+                /*
+                 |--------------------------------------------------------------------------
+                 | MESEČNI RED
+                 |--------------------------------------------------------------------------
+                 */
+
                 $mesecniPregled[] = [
+
                     'godina' => $trenutniMesec->year,
+
                     'mesec' => $trenutniMesec->month,
-                    'naziv_meseca' => $this->nazivMeseca($trenutniMesec->month),
-                    'kolicina_m3' => $mesecM3,
-                    'cena_gradske_vode' => $mesecM3 * $cenaGradskeVode,
-                    'usteda' => $mesecM3 * $cenaGradskeVode,
+
+                    'naziv_meseca' => $this->nazivMeseca(
+                        $trenutniMesec->month
+                    ),
+
+                    'broj_dana' => $brojDana,
+
+                    'sati_rada' => $ukupnoSatiRada,
+
+                    'protok_ls' => count($aktivneFrekvencije) === 1
+                        ? $aktivneFrekvencije[0]['protok_ls']
+                        : null,
+
+                    'bunar_m3' => $bunarM3,
+
+                    'gradska_voda_m3' => $gradskaVodaM3,
+
+                    'pokriveno_bunarom' => $pokrivenoBunarom,
+
+                    'gradska_voda_trosak' => $gradskaVodaTrosak,
+
+                    'usteda' => $usteda,
+
+                    'procenat_pokrivenosti' => $procenatPokrivenosti,
+
+                    'frekvencije' => $aktivneFrekvencije,
                 ];
+
 
                 $trenutniMesec->addMonth();
             }
 
+
+            /*
+             |--------------------------------------------------------------------------
+             | UKUPNI TROŠAK GRADSKE VODE
+             |--------------------------------------------------------------------------
+             */
+
+            $ukupanTrosakGradskeVode =
+                $ukupnoM3GradskaVoda
+                * $cenaGradskeVode;
+
+
+            /*
+             |--------------------------------------------------------------------------
+             | PROCENAT UŠTEDE
+             |--------------------------------------------------------------------------
+             */
+
+            $procenatUstede =
+                $ukupanTrosakGradskeVode > 0
+
+                    ? (
+                        $ukupnaUsteda
+                        / $ukupanTrosakGradskeVode
+                    ) * 100
+
+                    : 0;
+
+
+            /*
+             |--------------------------------------------------------------------------
+             | REZULTAT
+             |--------------------------------------------------------------------------
+             */
+
             $rezultat = [
+
                 'bunar' => $bunar,
 
                 'datum_od' => $datumOd,
+
                 'datum_do' => $datumDo,
 
-                'ukupno_sati' => $ukupnoSati,
 
-                'ukupno_m3' => $ukupnoM3,
+                /*
+                 * Istorijski podaci
+                 */
 
-                'cena_gradske_vode' => $cenaGradskeVode,
+                'broj_istorijskih_meseci' =>
+                    $brojIstorijskihMeseci,
 
-                'trosak_gradske_vode' => $trosakGradskeVode,
+                'ukupna_istorijska_potrosnja' =>
+                    $ukupnaIstorijskaPotrosnja,
 
-                'trosak_bunara' => $trosakBunara,
+                'prosecna_msecna_potrosnja' =>
+                    $prosecnaMsecnaPotrosnja,
 
-                'usteda' => $usteda,
 
-                'procenat_ustede' => $trosakGradskeVode > 0
-                    ? ($usteda / $trosakGradskeVode) * 100
-                    : 0,
+                /*
+                 * Period
+                 */
 
-                'detalji_frekvencije' => $detaljiFrekvencije,
+                'broj_meseci' =>
+                    count($mesecniPregled),
 
-                'mesecni_pregled' => $mesecniPregled,
+
+                /*
+                 * Bunar
+                 */
+
+                'ukupno_m3_bunar' =>
+                    $ukupnoM3Bunar,
+
+
+                /*
+                 * Gradska voda
+                 */
+
+                'ukupno_m3_gradska_voda' =>
+                    $ukupnoM3GradskaVoda,
+
+                'cena_gradske_vode' =>
+                    $cenaGradskeVode,
+
+                'ukupan_trosak_gradske_vode' =>
+                    $ukupanTrosakGradskeVode,
+
+
+                /*
+                 * Pokrivenost
+                 */
+
+                'ukupno_pokriveno_bunarom' =>
+                    $ukupnoPokrivenoBunarom,
+
+
+                /*
+                 * Ušteda
+                 */
+
+                'usteda' =>
+                    $ukupnaUsteda,
+
+                'procenat_ustede' =>
+                    $procenatUstede,
+
+
+                /*
+                 * Detalji
+                 */
+
+                'mesecni_pregled' =>
+                    $mesecniPregled,
             ];
         }
 
-        return view('metrike.index', compact(
-            'bunari',
-            'rezultat',
-            'bunarId',
-            'od',
-            'do',
-            'cenaGradskeVode'
-        ));
+
+        return view(
+            'metrike.index',
+            compact(
+                'bunari',
+                'rezultat',
+                'bunarId',
+                'od',
+                'do',
+                'cenaGradskeVode'
+            )
+        );
     }
+
 
     private function nazivMeseca(int $mesec): string
     {

@@ -15,8 +15,8 @@ class Protok extends Model
     protected $fillable = [
         'godina',
         'mesec',
-        'broj_dana',
-        'broj_sati',
+        //'broj_dana',
+        //'broj_sati',
         'bunar_id',
     ];
 

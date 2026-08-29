@@ -9,7 +9,7 @@ class BunarController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Bunar::query()->withCount(['frekvencije', 'protoci']);
+        $query = Bunar::query()->withCount(['frekvencije', 'potrosnje']);
 
         if ($search = $request->get('q')) {
             $query->where('lokacija', 'like', "%{$search}%");
@@ -39,18 +39,16 @@ class BunarController extends Controller
     public function show(Bunar $bunar)
     {
         $bunar->load([
-            'frekvencije' => fn ($q) => $q->orderByDesc('start_date'),
+            'frekvencije' => fn ($q) =>
+                $q->orderByDesc('start_date'),
         ]);
 
-        $bunar->setRelation(
-            'protoci',
-            $bunar->protoci()
-                ->orderByDesc('godina')
-                ->orderByDesc('mesec')
-                ->paginate(10)
-        );
+        $potrosnje = $bunar->potrosnje()
+            ->orderByDesc('godina')
+            ->orderByDesc('mesec')
+            ->paginate(10);
 
-        return view('bunari.show', compact('bunar'));
+        return view('bunari.show', compact('bunar', 'potrosnje'));
     }
 
     public function edit(Bunar $bunar)

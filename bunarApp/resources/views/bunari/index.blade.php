@@ -211,11 +211,11 @@
 
                             <div>
                                 <div class="metric-value">
-                                    {{ $bunar->protoci_count }}
+                                    {{ $bunar->potrosnje_count }}
                                 </div>
 
                                 <div class="metric-label">
-                                    {{ $bunar->protoci_count === 1 ? 'zapis' : 'zapisa' }}
+                                    {{ $bunar->potrosnje_count === 1 ? 'zapis' : 'zapisa' }}
                                 </div>
                             </div>
 

@@ -297,8 +297,7 @@
             </div>
 
             <div class="brand-text">
-                <strong>Bunar</strong>
-                <span>Monitoring</span>
+                <strong>AquaSave</strong>
             </div>
 
         </a>
@@ -325,7 +324,7 @@
             </a>
 
             <a href="{{ route('metrike.index') }}"
-               class="{{ request()->routeIs('metrike.*') ? 'active' : '' }}">
+               class="nav-link-custom {{ request()->routeIs('metrike.index') ? 'active' : '' }}">
 
                 <i class="bi bi-graph-up-arrow"></i>
 

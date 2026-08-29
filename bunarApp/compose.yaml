@@ -42,7 +42,7 @@ services:
             - sail
         healthcheck:
             test:
-                - CMD
+                - CMD{{ $bunar->potrosnje->total() }}
                 - mysqladmin
                 - ping
                 - '-p${DB_PASSWORD}'

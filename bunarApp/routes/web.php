@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 use App\Http\Controllers\MetricsController;
-
+use App\Http\Controllers\PotrosnjaController;
 // Route::redirect('/', '/bunari');
 
 Route::get('/', function () {
@@ -53,20 +53,19 @@ Route::prefix('bunari/{bunar}')->group(function () {
         ->name('frekvencije.destroy');
 
 
-    // Protok
-    Route::get('protok/create', [ProtokController::class, 'create'])
-        ->name('protok.create');
+    Route::get('potrosnje/create', [PotrosnjaController::class, 'create'])
+        ->name('potrosnja.create');
 
-    Route::post('protok', [ProtokController::class, 'store'])
-        ->name('protok.store');
+    Route::post('potrosnje', [PotrosnjaController::class, 'store'])
+        ->name('potrosnja.store');
 
-    Route::get('protok/{protok}/edit', [ProtokController::class, 'edit'])
-        ->name('protok.edit');
+    Route::get('potrosnje/{potrosnja}/edit', [PotrosnjaController::class, 'edit'])
+        ->name('potrosnja.edit');
 
-    Route::put('protok/{protok}', [ProtokController::class, 'update'])
-        ->name('protok.update');
+    Route::put('potrosnje/{potrosnja}', [PotrosnjaController::class, 'update'])
+        ->name('potrosnja.update');
 
-    Route::delete('protok/{protok}', [ProtokController::class, 'destroy'])
-        ->name('protok.destroy');
+    Route::delete('potrosnje/{potrosnja}', [PotrosnjaController::class, 'destroy'])
+        ->name('potrosnja.destroy');
 });
 
